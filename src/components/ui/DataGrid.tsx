@@ -57,6 +57,7 @@ import {
 } from "../../utils/dateInput";
 import { RowEditorSidebar } from "./RowEditorSidebar";
 import { useDatabase } from "../../hooks/useDatabase";
+import { useSettings } from "../../hooks/useSettings";
 import {
   rowsToCSV,
   rowsToJSON,
@@ -148,6 +149,10 @@ export const DataGrid = React.memo(
   }: DataGridProps) => {
     const { t } = useTranslation();
     const { activeSchema, connections } = useDatabase();
+    const { settings } = useSettings();
+    const binaryDisplayAsHex = settings.binaryDisplayAsHex;
+    const binaryHexMaxBytes = settings.binaryHexMaxBytes ?? 32;
+    const binaryHexUppercase = settings.binaryHexUppercase ?? true;
     const { showAlert } = useAlert();
 
     const detectJsonInTextColumns = useMemo(() => {
@@ -1152,6 +1157,9 @@ export const DataGrid = React.memo(
         pkIndexMap,
         parentViewportWidth,
         readonly: readonlyProp,
+        binaryDisplayAsHex,
+        binaryHexMaxBytes,
+        binaryHexUppercase,
         updateSelection,
         setFocusedCell,
         setExpandedCell,
@@ -1188,6 +1196,9 @@ export const DataGrid = React.memo(
         pkIndexMap,
         parentViewportWidth,
         readonlyProp,
+        binaryDisplayAsHex,
+        binaryHexMaxBytes,
+        binaryHexUppercase,
         updateSelection,
         setFocusedCell,
         setExpandedCell,

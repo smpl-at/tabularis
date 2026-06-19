@@ -9,7 +9,7 @@ import {
   type MergedRow,
 } from "../../utils/dataGrid";
 import { isGeometricType } from "../../utils/geometry";
-import { isBlobColumn, isBlobWireFormat } from "../../utils/blob";
+import { isBlobColumn, isBlobWireFormat, extractBlobMetadata } from "../../utils/blob";
 import { isLongTextCellTarget, truncateCellPreview } from "../../utils/text";
 import { getForeignKeyForPreview } from "../../utils/foreignKeys";
 import { getDateInputMode } from "../../utils/dateInput";
@@ -46,6 +46,9 @@ export interface RowCtx {
   pkIndexMap: number | null;
   parentViewportWidth: number;
   readonly: boolean | undefined;
+  binaryDisplayAsHex?: boolean;
+  binaryHexMaxBytes?: number;
+  binaryHexUppercase?: boolean;
   updateSelection: (s: Set<number>) => void;
   setFocusedCell: React.Dispatch<
     React.SetStateAction<{ rowIndex: number; colIndex: number } | null>
@@ -161,6 +164,9 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
     pkIndexMap,
     parentViewportWidth,
     readonly: readonlyProp,
+    binaryDisplayAsHex,
+    binaryHexMaxBytes,
+    binaryHexUppercase,
     updateSelection,
     setFocusedCell,
     setExpandedCell,
@@ -307,7 +313,22 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
             t("dataGrid.null"),
             colTypeForCell,
             columnLengthMap?.get(colName),
+            binaryDisplayAsHex,
+            binaryHexMaxBytes,
+            binaryHexUppercase,
           );
+
+          const isHexDisplayedBlob = (() => {
+            if (!binaryDisplayAsHex) return false;
+            if (!colTypeForCell) return false;
+            if (
+              !isBlobColumn(colTypeForCell, columnLengthMap?.get(colName)) &&
+              !isBlobWireFormat(displayValue)
+            )
+              return false;
+            const meta = extractBlobMetadata(displayValue);
+            return !!meta && meta.size <= (binaryHexMaxBytes ?? 32);
+          })();
 
           return (
             <td
@@ -404,6 +425,64 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
                           onKeyDown={handleKeyDown}
                           inputRef={editInputRef}
                         />
+                      );
+                    }
+                    // Hex-displayed blob cell: inline hex editor
+                    if (isHexDisplayedBlob) {
+                      const hexValue = (() => {
+                        const v = String(editingCell.value ?? "");
+                        if (v.startsWith("BLOB:") || v.startsWith("BLOB_FILE_REF:")) {
+                          return formattedDisplay;
+                        }
+                        return v;
+                      })();
+                      const commitHex = () => {
+                        const raw = hexValue.trim();
+                        if (raw.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(raw)) {
+                          setEditingCell(null);
+                          return;
+                        }
+                        setEditingCell((prev) =>
+                          prev
+                            ? { ...prev, value: `X'${raw.toUpperCase()}'`, isRawSql: true }
+                            : null,
+                        );
+                        handleEditCommit();
+                      };
+                      return (
+                        <>
+                          <span className="invisible whitespace-nowrap">{hexValue}</span>
+                          <textarea
+                            ref={(el) => {
+                              (
+                                editInputRef as React.MutableRefObject<HTMLElement | null>
+                              ).current = el;
+                              if (el) {
+                                const td = el.parentElement;
+                                if (td) {
+                                  el.style.width = `${Math.max(td.offsetWidth, 200)}px`;
+                                }
+                              }
+                            }}
+                            value={hexValue}
+                            rows={1}
+                            onChange={(e) => {
+                              setEditingCell((prev) =>
+                                prev ? { ...prev, value: e.target.value } : null,
+                              );
+                            }}
+                            onBlur={commitHex}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitHex();
+                              } else if (e.key === "Escape") {
+                                setEditingCell(null);
+                              }
+                            }}
+                            className="absolute left-0 top-0 w-full bg-base text-primary border border-blue-500 rounded shadow-lg p-2 font-mono text-sm resize-none z-50 outline-none"
+                          />
+                        </>
                       );
                     }
                     const textValue = String(editingCell.value ?? "");
@@ -544,6 +623,12 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
                         isBlobWireFormat(displayValue)) &&
                       !isPendingDelete
                     ) {
+                      if (isHexDisplayedBlob) {
+                        return renderDefaultCellContent(
+                          displayValue,
+                          formattedDisplay,
+                        );
+                      }
                       return (
                         <span className="inline-flex items-center gap-1 group/blobcell w-full min-w-0">
                           <span className="truncate flex-1 min-w-0">
