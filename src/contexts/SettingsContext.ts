@@ -59,6 +59,9 @@ export interface Settings {
   mcpApprovalMode?: "off" | "writes_only" | "all";
   mcpApprovalTimeoutSeconds?: number;
   mcpPreflightExplain?: boolean;
+  binaryDisplayAsHex?: boolean;
+  binaryHexMaxBytes?: number;
+  binaryHexUppercase?: boolean;
 }
 
 export interface SettingsContextType {
@@ -109,4 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mcpApprovalMode: "writes_only",
   mcpApprovalTimeoutSeconds: 120,
   mcpPreflightExplain: true,
+  binaryDisplayAsHex: false,
+  binaryHexMaxBytes: 32,
+  binaryHexUppercase: true,
 };
