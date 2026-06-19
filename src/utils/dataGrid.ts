@@ -66,7 +66,8 @@ export function formatCellValue(
     }
     if (binaryDisplayAsHex) {
       const meta = extractBlobMetadata(value);
-      if (meta && meta.size <= (binaryHexMaxBytes ?? 32)) {
+      const maxBytes = Math.max(0, binaryHexMaxBytes ?? 32);
+      if (meta && meta.size <= maxBytes) {
         return formatBlobValueAsHex(value, binaryHexUppercase ?? true);
       }
     }
