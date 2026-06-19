@@ -74,6 +74,53 @@ export function GeneralTab() {
           />
         </SettingRow>
 
+        <SettingRow
+          label={t("settings.binaryDisplayAsHex")}
+          description={t("settings.binaryDisplayAsHexDesc")}
+        >
+          <SettingToggle
+            checked={settings.binaryDisplayAsHex === true}
+            onChange={(v) => updateSetting("binaryDisplayAsHex", v)}
+          />
+        </SettingRow>
+
+        {settings.binaryDisplayAsHex && (
+          <>
+            <SettingRow
+              label={t("settings.binaryHexMaxBytes")}
+              description={t("settings.binaryHexMaxBytesDesc")}
+            >
+              <SettingNumberInput
+                value={settings.binaryHexMaxBytes ?? 32}
+                onChange={(v) =>
+                  updateSetting("binaryHexMaxBytes", v || 32)
+                }
+                min={1}
+                max={65535}
+                suffix={t("settings.bytes")}
+                fallback={32}
+              />
+            </SettingRow>
+
+            <SettingRow
+              label={t("settings.binaryHexCase")}
+              description={t("settings.binaryHexCaseDesc")}
+            >
+              <SettingButtonGroup<string>
+                value={settings.binaryHexUppercase !== false ? "upper" : "lower"}
+                onChange={(v) =>
+                  updateSetting("binaryHexUppercase", v === "upper")
+                }
+                options={[
+                  { value: "upper", label: "HEX" },
+                  { value: "lower", label: "hex" },
+                ]}
+                mono
+              />
+            </SettingRow>
+          </>
+        )}
+
       </SettingSection>
 
       <SettingSection title={t("settings.connectionHealthCheck")}>
