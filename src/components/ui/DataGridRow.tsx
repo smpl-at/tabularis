@@ -437,7 +437,8 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
                         return v;
                       })();
                       const commitHex = () => {
-                        const raw = hexValue.trim();
+                        const el = editInputRef.current as HTMLTextAreaElement | null;
+                        const raw = (el?.value ?? hexValue).trim();
                         if (raw.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(raw)) {
                           setEditingCell(null);
                           return;
@@ -623,12 +624,6 @@ export const MemoRow = React.memo(function MemoRow(rowCtx: MemoRowProps) {
                         isBlobWireFormat(displayValue)) &&
                       !isPendingDelete
                     ) {
-                      if (isHexDisplayedBlob) {
-                        return renderDefaultCellContent(
-                          displayValue,
-                          formattedDisplay,
-                        );
-                      }
                       return (
                         <span className="inline-flex items-center gap-1 group/blobcell w-full min-w-0">
                           <span className="truncate flex-1 min-w-0">
