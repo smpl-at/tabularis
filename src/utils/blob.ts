@@ -326,6 +326,22 @@ export function blobPayloadToBytes(payload: string, isBase64: boolean): Uint8Arr
 }
 
 /**
+ * Formats a BLOB wire value as a hex string.
+ * Each byte is rendered as two hex characters; no separators.
+ */
+export function formatBlobValueAsHex(value: unknown, uppercase: boolean): string {
+  const metadata = extractBlobMetadata(value);
+  if (!metadata) return "NULL";
+
+  const payload = extractBase64Payload(value);
+  const bytes = blobPayloadToBytes(payload, metadata.isBase64);
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return uppercase ? hex.toUpperCase() : hex;
+}
+
+/**
  * Formats a BLOB value for display in the DataGrid.
  * Shows MIME type and size instead of raw data.
  */

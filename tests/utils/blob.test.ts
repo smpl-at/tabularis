@@ -4,11 +4,13 @@ import {
   extractBlobMetadata,
   extractImageDataUrl,
   formatBlobValue,
+  formatBlobValueAsHex,
   mimeToExtension,
   parseBlobFileRef,
   extractBase64Payload,
   blobPayloadToBytes,
 } from "../../src/utils/blob";
+import { formatCellValue } from "../../src/utils/dataGrid";
 
 describe("blob utilities", () => {
   describe("isBlobType", () => {
@@ -354,5 +356,68 @@ describe("blob utilities", () => {
       // Unknown type falls back to subtype
       expect(mimeToExtension("text/something-custom")).toBe("somethingcustom");
     });
+  });
+});
+
+// A 4-byte BLOB wire value: bytes [0xDE, 0xAD, 0xBE, 0xEF]
+// base64 of [0xDE,0xAD,0xBE,0xEF] = "3q2+7w=="
+const FOUR_BYTE_BLOB = "BLOB:4:application/octet-stream:3q2+7w==";
+
+// A 16-byte BLOB wire value: 16 zero bytes
+// base64 of 16 zero bytes = "AAAAAAAAAAAAAAAAAAAAAA=="
+const SIXTEEN_BYTE_BLOB = "BLOB:16:application/octet-stream:AAAAAAAAAAAAAAAAAAAAAA==";
+
+describe("formatBlobValueAsHex", () => {
+  it("returns uppercase hex for a known wire value", () => {
+    expect(formatBlobValueAsHex(FOUR_BYTE_BLOB, true)).toBe("DEADBEEF");
+  });
+
+  it("returns lowercase hex for a known wire value", () => {
+    expect(formatBlobValueAsHex(FOUR_BYTE_BLOB, false)).toBe("deadbeef");
+  });
+
+  it("returns NULL for null input", () => {
+    expect(formatBlobValueAsHex(null, true)).toBe("NULL");
+  });
+});
+
+describe("formatCellValue — hex mode", () => {
+  it("returns hex when enabled and blob is within threshold", () => {
+    const result = formatCellValue(
+      SIXTEEN_BYTE_BLOB,
+      "NULL",
+      "BINARY",
+      undefined,
+      true,
+      32,
+      true,
+    );
+    expect(result).toBe("00000000000000000000000000000000");
+  });
+
+  it("returns mime-size when blob exceeds threshold", () => {
+    const result = formatCellValue(
+      SIXTEEN_BYTE_BLOB,
+      "NULL",
+      "BINARY",
+      undefined,
+      true,
+      8,
+      true,
+    );
+    expect(result).toBe("application/octet-stream (16 B)");
+  });
+
+  it("returns mime-size when hex mode is disabled", () => {
+    const result = formatCellValue(
+      SIXTEEN_BYTE_BLOB,
+      "NULL",
+      "BINARY",
+      undefined,
+      false,
+      32,
+      true,
+    );
+    expect(result).toBe("application/octet-stream (16 B)");
   });
 });

@@ -4,7 +4,7 @@
  */
 
 import { formatGeometricValue, isGeometricType } from "./geometry";
-import { formatBlobValue, isBlobColumn, isBlobWireFormat } from "./blob";
+import { formatBlobValue, formatBlobValueAsHex, extractBlobMetadata, isBlobColumn, isBlobWireFormat } from "./blob";
 import { isJsonColumn } from "./json";
 
 /** Sentinel value indicating that the database DEFAULT value should be used */
@@ -44,6 +44,9 @@ export function formatCellValue(
   nullLabel: string = "NULL",
   columnType?: string,
   characterMaximumLength?: number,
+  binaryDisplayAsHex?: boolean,
+  binaryHexMaxBytes?: number,
+  binaryHexUppercase?: boolean,
 ): string {
   // Handle geometric types first (before null check to preserve geometric NULL handling)
   if (columnType && isGeometricType(columnType)) {
@@ -60,6 +63,12 @@ export function formatCellValue(
   ) {
     if (value === null || value === undefined) {
       return nullLabel;
+    }
+    if (binaryDisplayAsHex) {
+      const meta = extractBlobMetadata(value);
+      if (meta && meta.size <= (binaryHexMaxBytes ?? 32)) {
+        return formatBlobValueAsHex(value, binaryHexUppercase ?? true);
+      }
     }
     return formatBlobValue(value, columnType ?? "VARBINARY");
   }
